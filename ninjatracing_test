@@ -40,6 +40,19 @@ class TestNinjaTracing(unittest.TestCase):
             ]
         self.assertEqual(expected, dicts)
 
+    def test_flat(self):
+        log = StringIO("# ninja log v5\n"
+                       "50\t120\t0\ta.o\thash1\n"
+                       "100\t200\t0\tb.o\thash2\n"
+                       "300\t310\t0\tc.o\thash3\n")
+        options = {'showall': False, 'flat': True}
+        events = list(ninjatracing.log_to_dicts(log, 42, options))
+        self.assertEqual(
+            [(e['name'], e['pid'], e['tid'], e['ts'], e['dur']) for e in events],
+            [('a.o', 42, 0, 0, 70000),
+             ('b.o', 42, 0, 70000, 100000),
+             ('c.o', 42, 0, 170000, 10000)])
+
     def test_last_only(self):
         # Test the behavior without --showall.
         log = StringIO("# ninja log v5\n"

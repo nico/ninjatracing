@@ -152,8 +152,21 @@ def log_to_dicts(log, pid, options):
     """Reads a file-like object |log| containing a .ninja_log, and yields one
     about:tracing dict per command found in the log."""
     threads = Threads()
-    for target in read_targets(log, options['showall']):
-        tid = threads.alloc(target)
+    targets = read_targets(log, options['showall'])
+    flat = options.get('flat', False)
+    cursor = 0
+    # read_targets sorts by descending end time for worker allocation.
+    for target in reversed(targets) if flat else targets:
+        if flat:
+            # Place each command immediately after the previous one. Moving
+            # the target also shifts any embedded clang events with it.
+            tid = 0
+            duration = target.end - target.start
+            target.start = cursor
+            cursor += duration
+            target.end = cursor
+        else:
+            tid = threads.alloc(target)
 
         yield {
             'name': '%0s' % ', '.join(target.targets), 'cat': 'targets',
@@ -188,6 +201,9 @@ def main():
                       default=False, dest='embed_time_trace',
                       help='embed clang -ftime-trace json file found adjacent '
                       'to a target file')
+    parser.add_option('--flat', action='store_true', default=False,
+                      help='place all commands from each log on one thread '
+                      'without overlap or idle time')
     (options, args) = parser.parse_args()
 
     if len(args) == 0:

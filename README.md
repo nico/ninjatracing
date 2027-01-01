@@ -6,6 +6,12 @@ Convert .ninja_log files to chrome's about:tracing format.
 To view traces, either open about:tracing in chrome, or use
 https://www.speedscope.app/ or https://ui.perfetto.dev/.
 
+To compare commands across workers in a single Speedscope profile, run
+`ninjatracing --flat .ninja_log > trace.json`. Each input log becomes one
+thread with commands placed back to back in order of completion. Durations
+and relative offsets within each command's embedded clang trace are
+preserved. The resulting timeline measures total work, not elapsed time.
+
 Idea from Nick Carter, initial implementation from Richard Smith.
 
     $ ./ninjatracing
